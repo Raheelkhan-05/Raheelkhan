@@ -10,7 +10,9 @@ export default defineConfig({
       includeAssets: ['favicon.svg'],
       workbox: {
         // Never serve a cached shell for the admin area or the API.
-        navigateFallbackDenylist: [/^\/admin/, /^\/api/],
+        navigateFallbackDenylist: [/^\/admin/, /^\/study/, /^\/api/],
+        // Keep study and diagram code out of visitors' offline cache.
+        globPatterns: ['index.html', 'assets/{index,Site,media}-*.{js,css}', '**/*.{svg,png}'],
       },
       manifest: {
         name: 'Raheelkhan Lohani',

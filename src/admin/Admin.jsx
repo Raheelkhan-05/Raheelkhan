@@ -109,6 +109,7 @@ function Shell({ session }) {
       <header className="topbar">
         <strong className="brand">Portfolio admin</strong>
         <div className="row">
+          <a className="btn small" href="/study">Study notes</a>
           <a className="btn small" href="/" target="_blank" rel="noopener noreferrer">
             View site <ExternalLink size={14} />
           </a>
@@ -140,7 +141,7 @@ function Shell({ session }) {
   )
 }
 
-function Gate() {
+function Gate({ View = Shell }) {
   const [session, setSession] = useState(undefined) // undefined = still checking
   const [check, setCheck] = useState(null) // { uid, ok }
 
@@ -190,10 +191,10 @@ function Gate() {
       </main>
     )
   }
-  return <Shell session={session} />
+  return <View session={session} />
 }
 
-export default function Admin() {
+export default function Admin({ View }) {
   const guard = useRef(false)
   if (!isConfigured) {
     return (
@@ -210,7 +211,7 @@ export default function Admin() {
   return (
     <GuardContext.Provider value={guard}>
       <UIProvider>
-        <Gate />
+        <Gate View={View} />
       </UIProvider>
     </GuardContext.Provider>
   )

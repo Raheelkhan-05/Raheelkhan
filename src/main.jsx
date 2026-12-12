@@ -8,7 +8,9 @@ const isAdmin = /^\/admin(\/|$)/.test(window.location.pathname)
 // stylesheet to each chunk.
 const Admin = lazy(() => import('./admin/Admin.jsx'))
 const Site = lazy(() => import('./site/Site.jsx'))
-const App = isAdmin ? Admin : Site
+const Study = lazy(() => import('./study/Study.jsx'))
+const isStudy = /^\/study(\/|$)/.test(window.location.pathname)
+const App = isStudy ? Study : isAdmin ? Admin : Site
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

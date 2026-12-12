@@ -1,0 +1,36 @@
+import Markdown from './Markdown.jsx'
+
+const LABEL = { explanation: 'Explanation', example: 'Example', scenario: 'Applied scenario', question: 'Question', revision: 'Revision notes' }
+
+export default function Reader({ rows, num, onRevise, onEdit, onDelete, onMove }) {
+  let topic, subtopic, q = 0
+  return rows.map((r) => {
+    const newTopic = r.topic !== topic
+    const newSub = newTopic || r.subtopic !== subtopic
+    if (newSub) q = 0
+    topic = r.topic
+    subtopic = r.subtopic
+    if (r.kind === 'question') q++
+    return (
+      <div key={r.id}>
+        {newTopic && <header className="topic"><span>Topic {num.get(r.topic)}</span><h1>{r.topic}</h1></header>}
+        {newSub && <h2 className="subtopic"><span>{num.get(`${r.topic}\n${r.subtopic}`)}</span>{r.subtopic}</h2>}
+        <article className={`block ${r.kind}`}>
+          <p className="label">
+            {LABEL[r.kind]}{r.kind === 'question' && ` ${q}`}
+            {r.level && <em className={r.level}>{r.level}</em>}
+          </p>
+          {r.title && <h3>{r.title}</h3>}
+          <Markdown text={r.body} />
+          {r.answer && <details className="answer"><summary>Answer</summary><Markdown text={r.answer} /></details>}
+          <footer>
+            <button className={r.revise ? 'marked' : ''} onClick={() => onRevise(r)}>{r.revise ? '★ To revise' : '☆ Revise later'}</button>
+            <button onClick={() => onEdit(r)}>Edit or attach</button>
+            {onMove && <><button aria-label="Move up" onClick={() => onMove(r, -1)}>↑</button><button aria-label="Move down" onClick={() => onMove(r, 1)}>↓</button></>}
+            <button onClick={() => onDelete(r)}>Delete</button>
+          </footer>
+        </article>
+      </div>
+    )
+  })
+}
