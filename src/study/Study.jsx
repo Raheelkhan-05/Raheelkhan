@@ -7,7 +7,7 @@ import Markdown from './Markdown.jsx'
 import Reader from './Reader.jsx'
 import { parse, serialize } from './format.js'
 import { reorder } from './order.js'
-import { PROMPT } from './prompt.js'
+import { DSA_PROMPT, PROMPT } from './prompt.js'
 import './study.css'
 
 const KINDS = { explanation: 'Explanations', example: 'Examples', scenario: 'Scenarios', question: 'Questions', revision: 'Revision notes' }
@@ -127,7 +127,8 @@ function App() {
           {groups.map((g) => <option key={g}>{g}</option>)}
         </select>
         <button className="btn primary" onClick={() => setPanel('import')}>Add notes</button>
-        <button className="btn" onClick={() => navigator.clipboard.writeText(PROMPT).then(() => toast('Prompt copied'))}>Copy Claude prompt</button>
+        <button className="btn" onClick={() => navigator.clipboard.writeText(PROMPT).then(() => toast('Study prompt copied'))}>Copy study prompt</button>
+        <button className="btn" onClick={() => navigator.clipboard.writeText(DSA_PROMPT).then(() => toast('DSA prompt copied'))}>Copy DSA prompt</button>
         <div className="toc">
           <button className={!pick.topic ? 'on' : ''} onClick={() => choose({})}>All topics</button>
           {topics.map((t) => (

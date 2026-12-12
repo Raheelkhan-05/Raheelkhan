@@ -95,3 +95,44 @@ html{scroll-behavior:smooth}
 .scrim.show{opacity:1;pointer-events:auto}
 .study .bar{position:static}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.study *,.study *::before,.over,.sheet{animation:none!important;transition:none!important}}
+.viz{margin:1.2em 0;padding:16px 18px;border:1px solid #dad6cb;border-radius:14px;background:#fff}
+.viz figcaption{margin-bottom:14px;font-weight:700}
+.viz .scrollx{overflow-x:auto;padding-top:8px}
+.viz .stage{position:relative}
+.viz .cell{position:absolute;top:0;width:56px;height:56px;display:grid;place-items:center;border:2px solid #cfcabd;border-radius:10px;background:#faf8f3;font:600 1rem 'IBM Plex Mono',monospace;transition:all .55s var(--ease)}
+.viz .cell small{position:absolute;top:2px;left:6px;font-size:.62rem;color:var(--muted)}
+.viz .cell.hi{background:#ffe899;border-color:#d9a400;transform:translateY(-6px) scale(1.07);box-shadow:0 6px 14px #0002}
+.viz .cell.done{background:#dff3e5;border-color:#2e8b57}
+.viz .cell.dim{opacity:.3}
+.viz .ptr{position:absolute;width:56px;text-align:center;color:#2f6fb0;font:700 .8rem var(--sans);transition:left .55s var(--ease),top .55s var(--ease)}
+.viz .aux{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.viz .aux b{min-width:64px;font-size:.85rem}
+.viz .aux span{padding:3px 10px;border-radius:8px;background:#eef5fc;border:1px solid #bcd3ea;font:.85rem 'IBM Plex Mono',monospace;animation:pop .35s var(--ease) both}
+.viz .vnote{min-height:3em;margin:12px 0 8px;padding:8px 12px;border-radius:8px;background:#f4f2ec;font-size:.95rem;animation:rise .4s var(--ease) both}
+.viz .ctrl{display:flex;align-items:center;gap:8px}
+.viz .ctrl button{border:1px solid var(--line);border-radius:8px;background:#fff;padding:6px 11px;cursor:pointer}
+.viz .ctrl .go{min-width:70px;background:#1f1e1b;color:#fff}
+.viz .ctrl input{flex:1;min-width:60px}
+.viz .ctrl span{font-size:.82rem;color:var(--muted);white-space:nowrap}
+.viz .vbody{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.viz .scrollx{max-width:100%}
+.viz .cell em{position:absolute;right:4px;bottom:1px;font:700 .6rem var(--sans);color:#2f6fb0}
+.viz .arrow{position:absolute;top:16px;width:28px;text-align:center;color:#8a8574;font-size:1.1rem}
+.viz .grid{display:grid;gap:6px}
+.viz .grid .cell{position:relative;width:50px;height:50px}
+.viz .vsvg{max-width:100%;height:auto}
+.viz .edge{stroke:#8a8574;stroke-width:2;transition:stroke .4s,stroke-width .4s}
+.viz .edge.on{stroke:#d9a400;stroke-width:4}
+.viz .wt{fill:#7a5c00;font:700 .72rem var(--sans);text-anchor:middle}
+.viz .node{fill:#faf8f3;stroke:#cfcabd;stroke-width:2;transition:all .5s var(--ease)}
+.viz .node.hi{fill:#ffe899;stroke:#d9a400;stroke-width:3}
+.viz .node.done{fill:#dff3e5;stroke:#2e8b57}
+.viz .node.dim{opacity:.3}
+.viz .lbl{text-anchor:middle;font:600 .9rem 'IBM Plex Mono',monospace;fill:#2b2a27;pointer-events:none}
+.viz .pl{text-anchor:middle;font:700 .68rem var(--sans);fill:#2f6fb0}
+.viz .vcode{flex:1 1 220px;min-width:200px;margin:0;padding:10px 0;border-radius:10px;background:#0d1117;color:#c9d1d9;font:.8rem/1.6 'IBM Plex Mono',monospace;overflow-x:auto}
+.viz .vcode span{display:block;padding:0 14px;border-left:3px solid transparent;transition:background .3s}
+.viz .vcode span.on{background:#264f78;border-left-color:#58a6ff;color:#fff}
+.viz .vars{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.viz .vars span{padding:3px 10px;border-radius:8px;background:#fff8df;border:1px solid #ecd98d;font:.82rem 'IBM Plex Mono',monospace}
+.viz .ctrl select{width:auto;padding:4px 6px}
