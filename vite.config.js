@@ -10,7 +10,7 @@ export default defineConfig({
       includeAssets: ['favicon.svg'],
       workbox: {
         // Never serve a cached shell for the admin area or the API.
-        navigateFallbackDenylist: [/^\/admin/, /^\/study/, /^\/api/],
+        navigateFallbackDenylist: [/^\/admin/, /^\/study/, /^\/shared/, /^\/api/],
         // Keep study and diagram code out of visitors' offline cache.
         globPatterns: ['index.html', 'assets/{index,Site,media}-*.{js,css}', '**/*.{svg,png}'],
       },
@@ -20,8 +20,8 @@ export default defineConfig({
         description: 'Software engineer portfolio',
         start_url: '/',
         display: 'standalone',
-        background_color: '#F5F2EC',
-        theme_color: '#F5F2EC',
+        background_color: '#f6f8fb',
+        theme_color: '#f6f8fb',
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },

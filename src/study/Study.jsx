@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase.js'
 import { optimizeImage, slugify } from '../lib/media.js'
 import Markdown from './Markdown.jsx'
 import Reader from './Reader.jsx'
+import ShareDialog from './ShareDialog.jsx'
 import { parse, serialize } from './format.js'
 import { reorder } from './order.js'
 import { DSA_PROMPT, PROMPT } from './prompt.js'
@@ -147,6 +148,7 @@ function App() {
             <button onClick={rename}>Rename {scope}</button>
             {scope !== 'group' && <><button onClick={() => move(pick, -1)}>Move {scope} up</button><button onClick={() => move(pick, 1)}>Move {scope} down</button></>}
             <button onClick={backup}>Export backup</button>
+            <button onClick={() => setPanel('share')}>Share (view only)</button>
             <button onClick={cleanFiles}>Clean unused files</button>
             <button onClick={drop}>Delete {scope}</button>
           </details>
@@ -186,7 +188,8 @@ function App() {
         </div>
       </main>
       {panel === 'import' && <Import group={current} run={run} close={() => setPanel(null)} saved={(g) => { setGroup(g); choose({}) }} />}
-      {panel && panel !== 'import' && <Edit row={panel} run={run} close={() => setPanel(null)} />}
+      {panel?.kind && <Edit row={panel} run={run} close={() => setPanel(null)} />}
+      {panel === 'share' && <ShareDialog group={current} topic={pick.topic} subtopic={pick.subtopic} close={() => setPanel(null)} />}
     </div>
   )
 }

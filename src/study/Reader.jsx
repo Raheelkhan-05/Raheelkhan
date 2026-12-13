@@ -2,7 +2,7 @@ import Markdown from './Markdown.jsx'
 
 const LABEL = { explanation: 'Explanation', example: 'Example', scenario: 'Applied scenario', question: 'Question', revision: 'Revision notes' }
 
-export default function Reader({ rows, num, onRevise, onEdit, onDelete, onMove }) {
+export default function Reader({ rows, num, onRevise, onEdit, onDelete, onMove, readOnly }) {
   let topic, subtopic, q = 0
   return rows.map((r) => {
     const newTopic = r.topic !== topic
@@ -23,12 +23,12 @@ export default function Reader({ rows, num, onRevise, onEdit, onDelete, onMove }
           {r.title && <h3>{r.title}</h3>}
           <Markdown text={r.body} />
           {r.answer && <details className="answer"><summary>Answer</summary><Markdown text={r.answer} /></details>}
-          <footer>
+          {!readOnly && <footer>
             <button className={r.revise ? 'marked' : ''} onClick={() => onRevise(r)}>{r.revise ? '★ To revise' : '☆ Revise later'}</button>
             <button onClick={() => onEdit(r)}>Edit or attach</button>
             {onMove && <><button aria-label="Move up" onClick={() => onMove(r, -1)}>↑</button><button aria-label="Move down" onClick={() => onMove(r, 1)}>↓</button></>}
             <button onClick={() => onDelete(r)}>Delete</button>
-          </footer>
+          </footer>}
         </article>
       </div>
     )

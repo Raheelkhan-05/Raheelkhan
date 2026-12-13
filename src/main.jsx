@@ -10,7 +10,9 @@ const Admin = lazy(() => import('./admin/Admin.jsx'))
 const Site = lazy(() => import('./site/Site.jsx'))
 const Study = lazy(() => import('./study/Study.jsx'))
 const isStudy = /^\/study(\/|$)/.test(window.location.pathname)
-const App = isStudy ? Study : isAdmin ? Admin : Site
+const Shared = lazy(() => import('./study/Shared.jsx'))
+const isShared = /^\/shared(\/|$)/.test(window.location.pathname)
+const App = isShared ? Shared : isStudy ? Study : isAdmin ? Admin : Site
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
