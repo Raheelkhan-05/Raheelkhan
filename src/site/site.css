@@ -2,30 +2,30 @@
    Public site. Warm paper, ink text, one accent colour.
    ------------------------------------------------------------------ */
 :root {
-  --bg: #f6f8fb;
-  --bg-sunk: #eaeff6;
-  --ink: #0f172a;
-  --ink-2: #334155;
-  --muted: #64748b;
-  --line: #dbe3ee;
-  --accent: #4f46e5;
+  --bg: #fbfcfe;
+  --bg-sunk: #eef2f8;
+  --ink: #0b1220;
+  --ink-2: #2a3446;
+  --muted: #4b566b;
+  --line: #cdd6e4;
+  --accent: #1d4ed8;
   --accent-ink: #fff;
   --serif: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; /* display headings */
-  --sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --gutter: clamp(20px, 5vw, 48px);
   --maxw: 1120px;
   color-scheme: light;
 }
 :root[data-theme='dark'] {
-  --bg: #0b1220;
-  --bg-sunk: #111a2e;
-  --ink: #e5e9f2;
-  --ink-2: #b7c0d1;
-  --muted: #8592a8;
-  --line: #1f2a44;
-  --accent: #818cf8;
-  --accent-ink: #0b1220;
+  --bg: #0a0f1a;
+  --bg-sunk: #101828;
+  --ink: #f4f7fb;
+  --ink-2: #cbd5e1;
+  --muted: #9aa8bf;
+  --line: #25324a;
+  --accent: #7aa8ff;
+  --accent-ink: #0a0f1a;
   color-scheme: dark;
 }
 
