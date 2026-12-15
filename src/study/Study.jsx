@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Admin from '../admin/Admin.jsx'
 import { useUI } from '../admin/ui-context.js'
 import { supabase } from '../lib/supabase.js'
@@ -6,6 +6,7 @@ import { optimizeImage, slugify } from '../lib/media.js'
 import Markdown from './Markdown.jsx'
 import Reader from './Reader.jsx'
 import ShareDialog from './ShareDialog.jsx'
+import { SearchBox, terms, useFind } from './Search.jsx'
 import { PlanSheet, usePlan } from './Plan.jsx'
 import { parse, serialize } from './format.js'
 import { reorder } from './order.js'
@@ -46,15 +47,18 @@ function App() {
   const tree = new Map()
   inGroup.forEach((r) => tree.set(r.topic, (tree.get(r.topic) || new Set()).add(r.subtopic)))
   const q = search.toLowerCase()
+  const T = terms(search)
   const topics = [...tree.keys()]
   const flat = topics.flatMap((t) => [...tree.get(t)].map((x) => [t, x]))
   const num = new Map(topics.flatMap((t, i) => [[t, i + 1], ...[...tree.get(t)].map((x, j) => [`${t}\n${x}`, `${i + 1}.${j + 1}`])]))
   const plan = usePlan(current)
   const order = new Map([...tree].flatMap(([t, subs]) => [...subs].map((s) => `${t}\n${s}`)).map((k, i) => [k, i]))
-  const shown = inGroup
-    .filter((r) => (!pick.topic || r.topic === pick.topic) && (!pick.subtopic || r.subtopic === pick.subtopic)
-      && (!kind || r.kind === kind) && (!level || r.level === level) && (!onlyRevise || r.revise)
-      && (!q || `${r.topic} ${r.subtopic} ${r.title} ${r.body} ${r.answer}`.toLowerCase().includes(q)))
+  const pool = inGroup.filter((r) => (!kind || r.kind === kind) && (!level || r.level === level) && (!onlyRevise || r.revise))
+  // While searching, the whole group is searched (every word must match somewhere); otherwise the selected topic is shown.
+  const shown = pool
+    .filter((r) => (T.length
+      ? T.every((t) => `${r.topic} ${r.subtopic} ${r.title} ${r.body} ${r.answer}`.toLowerCase().includes(t))
+      : (!pick.topic || r.topic === pick.topic) && (!pick.subtopic || r.subtopic === pick.subtopic)))
     .sort((a, b) => order.get(`${a.topic}\n${a.subtopic}`) - order.get(`${b.topic}\n${b.subtopic}`))
 
   const choose = (next) => { setPick(next); setLimit(60); setMenu(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
@@ -70,6 +74,8 @@ function App() {
 
   const where = { group_name: current, ...pick }
   const scope = pick.subtopic ? 'subtopic' : pick.topic ? 'topic' : 'group'
+  const pageRef = useRef(null)
+  const find = useFind(pageRef, search, `${current}|${pick.topic}|${pick.subtopic}|${kind}|${level}|${shown.length}|${limit}`)
   const unfiltered = !kind && !level && !q && !onlyRevise
   const move = (target, d) => {
     const ids = reorder(inGroup, target, d)
@@ -166,7 +172,7 @@ function App() {
               <button key={k} className={kind === k ? 'on' : ''} onClick={() => { setKind(k); setLevel(''); setLimit(60) }}>{v}</button>
             ))}
           </div>
-          <input type="search" placeholder="Search this group" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <SearchBox value={search} onSearch={(v) => { setSearch(v); setLimit(60) }} find={find} pool={pool} tree={tree} pageRef={pageRef} limited={!!(kind || level || onlyRevise)} />
           {kind === 'question' && (
             <select aria-label="Difficulty" value={level} onChange={(e) => setLevel(e.target.value)}>
               <option value="">All levels</option>
@@ -176,11 +182,11 @@ function App() {
           <label><input type="checkbox" checked={onlyRevise} onChange={(e) => setOnlyRevise(e.target.checked)} /> To revise</label>
           {shown.length > 0 && shown.length <= 300 && <button className="btn small" onClick={markAll}>{shown.some((r) => !r.revise) ? 'Mark all shown' : 'Unmark all shown'}</button>}
         </div>
-        <div className="page" key={`${current}|${pick.topic}|${pick.subtopic}|${kind}`}>
+        <div className="page" ref={pageRef} key={`${current}|${pick.topic}|${pick.subtopic}|${kind}`}>
           {!shown.length && <p className="empty">Nothing to show. Use “Add notes” or change the filters.</p>}
-          <Reader rows={shown.slice(0, limit)} num={num} track={plan.track} onEdit={setPanel} onDelete={remove} onMove={unfiltered ? move : null}
+          <Reader rows={shown.slice(0, T.length ? 400 : limit)} num={num} track={plan.track} onEdit={setPanel} onDelete={remove} onMove={unfiltered ? move : null}
             onRevise={(r) => run(supabase.from('pf_study').update({ revise: !r.revise }).eq('id', r.id))} />
-          {shown.length > limit && <button className="btn block" onClick={() => setLimit(limit + 60)}>Show more</button>}
+          {!T.length && shown.length > limit && <button className="btn block" onClick={() => setLimit(limit + 60)}>Show more</button>}
           {pick.subtopic && (
             <div className="pager">
               {[-1, 1].map((d) => {

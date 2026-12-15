@@ -13,8 +13,8 @@ export default function Reader({ rows, num, onRevise, onEdit, onDelete, onMove, 
     if (r.kind === 'question') q++
     return (
       <div key={r.id}>
-        {newTopic && <header className="topic"><span>Topic {num.get(r.topic)}</span><h1>{r.topic}</h1></header>}
-        {newSub && <h2 className="subtopic"><span>{num.get(`${r.topic}\n${r.subtopic}`)}</span>{r.subtopic}</h2>}
+        {newTopic && <header className="topic" data-topic={r.topic}><span>Topic {num.get(r.topic)}</span><h1>{r.topic}</h1></header>}
+        {newSub && <h2 className="subtopic" data-topic={r.topic} data-sub={r.subtopic}><span>{num.get(`${r.topic}\n${r.subtopic}`)}</span>{r.subtopic}</h2>}
         {newSub && track && (() => {
           const st = track.status(r.topic, r.subtopic)
           const marked = track.marked(r.topic, r.subtopic)
@@ -27,7 +27,7 @@ export default function Reader({ rows, num, onRevise, onEdit, onDelete, onMove, 
             </div>
           )
         })()}
-        <article className={`block ${r.kind}`}>
+        <article id={`b-${r.id}`} className={`block ${r.kind}`}>
           <p className="label">
             {LABEL[r.kind]}{r.kind === 'question' && ` ${q}`}
             {r.level && <em className={r.level}>{r.level}</em>}
