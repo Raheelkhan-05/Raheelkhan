@@ -132,8 +132,8 @@ function App() {
         <button className="btn primary" onClick={() => setPanel('import')}>Add notes</button>
         <button className="btn" onClick={() => navigator.clipboard.writeText(PROMPT).then(() => toast('Study prompt copied'))}>Copy study prompt</button>
         <button className="btn" onClick={() => navigator.clipboard.writeText(DSA_PROMPT).then(() => toast('DSA prompt copied'))}>Copy DSA prompt</button>
-        <button className="btn" onClick={() => setPanel('plan')}>Plan and progress</button>
-        {plan.active && <small className="planline">{plan.today ? `Day ${plan.today} of ${plan.active.days}` : 'Plan not started'} · {plan.progress.read}/{plan.progress.total} read</small>}
+        <button className="btn" onClick={() => setPanel('plan')}>Study plan</button>
+        {plan.current && <small className="planline">{plan.active ? (plan.today ? `${plan.current.name} · Day ${Math.min(plan.today, plan.totalDays || 1)} of ${plan.totalDays} · ${plan.progress.read}/${plan.progress.total} read` : `Starts ${plan.current.started_on}`) : `Planning · ${plan.mine.length} topics over ${plan.totalDays} days`}</small>}
         <div className="toc">
           <button className={!pick.topic ? 'on' : ''} onClick={() => choose({})}>All topics</button>
           {topics.map((t) => (

@@ -1,15 +1,22 @@
--- Run after study.sql. Reading runs (history), a day-by-day plan, progress and bookmarks.
+-- Run after study.sql. Safe to run again, and it upgrades the earlier version of this file.
+-- A "round" is one pass through a course. Each round has its own day-by-day plan and progress.
 create table if not exists public.pf_study_runs (
   id uuid primary key default gen_random_uuid(),
   group_name text not null,
   name text not null,
   started_on date not null default current_date,
-  days int not null check (days between 1 and 365),
-  status text not null default 'active' check (status in ('active', 'completed', 'archived')),
+  days int,
+  status text not null default 'draft',
   ended_at timestamptz,
   created_at timestamptz not null default now()
 );
-create unique index if not exists pf_study_one_active_run on public.pf_study_runs (group_name) where status = 'active';
+alter table public.pf_study_runs alter column days drop not null;
+alter table public.pf_study_runs drop constraint if exists pf_study_runs_days_check;
+alter table public.pf_study_runs drop constraint if exists pf_study_runs_status_check;
+alter table public.pf_study_runs add constraint pf_study_runs_status_check
+  check (status in ('draft', 'active', 'completed', 'archived'));
+drop index if exists public.pf_study_one_active_run;
+create unique index if not exists pf_study_one_current_round on public.pf_study_runs (group_name) where status in ('draft', 'active');
 
 create table if not exists public.pf_study_run_items (
   id bigint generated always as identity primary key,
@@ -43,42 +50,49 @@ begin
   end loop;
 end $$;
 
--- Starts a fresh run. The previous active run is archived, never changed or deleted.
-create or replace function public.pf_study_start_run(p_group text, p_name text, p_days int, p_start date)
+drop function if exists public.pf_study_start_run(text, text, int, date);
+drop function if exists public.pf_study_sync_run(uuid);
+
+-- Start again from the beginning: the current round is archived untouched, and a new round
+-- starts with the same day plan and zero progress.
+create or replace function public.pf_study_restart(p_group text, p_name text, p_start date)
 returns uuid language plpgsql security invoker set search_path = public as $$
-declare rid uuid;
+declare prev uuid; rid uuid;
 begin
-  if not exists (select 1 from pf_study where group_name = p_group) then
-    raise exception 'This group has no notes yet';
+  select id into prev from pf_study_runs where group_name = p_group order by created_at desc limit 1;
+  update pf_study_runs set status = 'archived', ended_at = now() where group_name = p_group and status in ('active', 'draft');
+  insert into pf_study_runs (group_name, name, started_on, status)
+  values (p_group, btrim(p_name), coalesce(p_start, current_date), 'active') returning id into rid;
+  if prev is not null then
+    insert into pf_study_run_items (run_id, topic, subtopic, day)
+    select rid, topic, subtopic, day from pf_study_run_items where run_id = prev;
   end if;
-  update pf_study_runs set status = 'archived', ended_at = now() where group_name = p_group and status = 'active';
-  insert into pf_study_runs (group_name, name, started_on, days)
-  values (p_group, btrim(p_name), coalesce(p_start, current_date), p_days) returning id into rid;
-  insert into pf_study_run_items (run_id, topic, subtopic, day)
-  select rid, s.topic, s.subtopic, (((s.rn - 1) * p_days) / s.n + 1)::int
-    from (select topic, subtopic,
-                 row_number() over (order by min(pos), topic, subtopic) as rn,
-                 count(*) over () as n
-            from pf_study where group_name = p_group group by topic, subtopic) s;
   return rid;
 end $$;
 
--- Adds subtopics that were created after the run started (on its last day).
-create or replace function public.pf_study_sync_run(p_run uuid)
+-- Puts every topic that is not in the plan yet onto new days at the end, p_per_day per day.
+create or replace function public.pf_study_autofill(p_run uuid, p_per_day int)
 returns int language plpgsql security invoker set search_path = public as $$
-declare r public.pf_study_runs%rowtype; added int;
+declare r public.pf_study_runs%rowtype; base int; added int;
 begin
+  if coalesce(p_per_day, 0) < 1 then raise exception 'Use at least 1 topic per day'; end if;
   select * into r from pf_study_runs where id = p_run;
-  if not found then raise exception 'Run not found'; end if;
+  if not found then raise exception 'Plan not found'; end if;
+  select coalesce(max(day), 0) into base from pf_study_run_items where run_id = p_run;
   insert into pf_study_run_items (run_id, topic, subtopic, day)
-  select p_run, s.topic, s.subtopic, r.days
-    from (select distinct topic, subtopic from pf_study where group_name = r.group_name) s
-  on conflict (run_id, topic, subtopic) do nothing;
+  select p_run, q.topic, q.subtopic, base + ((q.rn - 1) / p_per_day)::int + 1
+    from (select u.topic, u.subtopic, row_number() over (order by u.p, u.topic, u.subtopic) as rn
+            from (select s.topic, s.subtopic, min(s.pos) as p
+                    from pf_study s
+                   where s.group_name = r.group_name
+                     and not exists (select 1 from pf_study_run_items i
+                                      where i.run_id = p_run and i.topic = s.topic and i.subtopic = s.subtopic)
+                   group by s.topic, s.subtopic) u) q;
   get diagnostics added = row_count;
   return added;
 end $$;
 
-revoke all on function public.pf_study_start_run(text, text, int, date), public.pf_study_sync_run(uuid) from public, anon;
-grant execute on function public.pf_study_start_run(text, text, int, date), public.pf_study_sync_run(uuid) to authenticated;
+revoke all on function public.pf_study_restart(text, text, date), public.pf_study_autofill(uuid, int) from public, anon;
+grant execute on function public.pf_study_restart(text, text, date), public.pf_study_autofill(uuid, int) to authenticated;
 
-select count(*) as runs from public.pf_study_runs;
+select count(*) as rounds from public.pf_study_runs;

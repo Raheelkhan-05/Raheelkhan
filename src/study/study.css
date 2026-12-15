@@ -171,3 +171,31 @@ html:has(.guard),html:has(.guard) body{height:100%;overflow:hidden}
 .study .page{padding:20px 14px 90px}.viz{padding:12px}.study .topic{padding:16px 18px}
 .study h2.subtopic{font-size:1.2rem}.study .scenario,.study .question,.study .revision{padding:16px}
 .md{font-size:16px}.prow>span{margin-left:0}}
+/* Study plan sheet */
+.sheet.plan{width:min(760px,100%)}
+.sheet.plan .phead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sheet.plan .phead h2{margin:0}
+.plan .help{padding:10px 14px;border-radius:10px;background:#f4f2ec}.plan .help summary{cursor:pointer;font-weight:600}
+.plan .help ol{margin:8px 0 0;padding-left:1.2em;list-style:decimal}.plan .help li{margin:6px 0}
+.plan .empty{padding:22px;border:2px dashed var(--line-strong);border-radius:12px;text-align:center}
+.plan .empty h3{margin:0 0 6px}
+.plan .ptabs{display:flex;gap:4px;padding:3px;border-radius:10px;background:#efece4}
+.plan .ptabs button{flex:1;padding:8px 10px;border:0;border-radius:8px;background:none;cursor:pointer;font-weight:600}
+.plan .ptabs button.on{background:#fff;box-shadow:0 1px 3px #0002}
+.plan .big{margin:4px 0 0;font:700 1.25rem var(--sans)}.plan .big small{font-weight:500;color:var(--muted);font-size:.9rem}
+.plan .sub{margin:2px 0 8px;color:var(--muted);font-size:.88rem}
+.plan h3{margin:16px 0 4px}.plan progress{width:100%;height:10px}
+.plan .pday{margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.plan .pday h4{display:flex;justify-content:space-between;align-items:baseline;margin:0;padding:8px 12px;background:#f4f2ec;font-family:var(--sans)}
+.plan .pday h4 small{color:var(--muted);font-weight:500}
+.plan .pitem{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:9px 12px;border-bottom:1px solid var(--line)}
+.plan .pitem:last-child{border-bottom:0}
+.plan .pitem>div{flex:1 1 200px;min-width:0}.plan .pitem b{display:block}.plan .pitem small{color:var(--muted)}
+.plan .pitem>span{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.plan .pitem select{width:auto;padding:5px 8px}
+.plan .pitem button,.linkish{padding:5px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
+.plan .pitem button.go{background:#1f1e1b;color:#fff;border-color:#1f1e1b}
+.plan .pitem.read b{color:#2e8b57}.plan .pitem.skipped{opacity:.55}
+.plan .pfill{margin:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.plan .pfill input{width:64px}
+.plan .pstart{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:8px}
+.plan .pstart h3{margin:0}

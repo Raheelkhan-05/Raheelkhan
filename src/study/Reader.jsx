@@ -20,6 +20,7 @@ export default function Reader({ rows, num, onRevise, onEdit, onDelete, onMove, 
           const marked = track.marked(r.topic, r.subtopic)
           return (
             <div className="trackbar">
+              {!st && track.tracked && <span className="day skipped">Not in your plan</span>}
               {st && <span className={`day ${st}`}>{st === 'skipped' ? 'Skipped in this run' : `Day ${track.day(r.topic, r.subtopic)}`}</span>}
               {st && <button className={st === 'read' ? 'on' : ''} onClick={() => track.toggleRead(r.topic, r.subtopic)}>{st === 'read' ? '✓ Read' : 'Mark as read'}</button>}
               <button className={marked ? 'on' : ''} onClick={() => track.toggleMark(r.topic, r.subtopic)}>{marked ? '★ Bookmarked' : '☆ Bookmark'}</button>
