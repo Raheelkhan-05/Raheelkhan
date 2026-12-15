@@ -148,3 +148,26 @@ html:has(.guard),html:has(.guard) body{height:100%;overflow:hidden}
 .shared-title{margin:0 0 8px;font:700 clamp(1.6rem,3vw,2.2rem)/1.25 var(--sans)}
 .shareRow{font-size:.88rem;margin:4px 0}.shareRow button{border:0;background:none;color:#b3261e;cursor:pointer}
 @media print{.guard,.wm{display:none!important}body::after{content:'Printing is disabled.';display:block;padding:40px;font:1rem sans-serif}}
+/* Plan, progress and bookmarks */
+.study .trackbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-6px 0 22px}
+.study .trackbar button{padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:#fff;cursor:pointer;font-size:.85rem}
+.study .trackbar button.on{background:#e9f6ee;border-color:#2e8b57;color:#14622e;font-weight:700}
+.study .trackbar .day{padding:4px 12px;border-radius:99px;background:#fff0c9;color:#7a5200;font-size:.82rem;font-weight:700}
+.study .trackbar .day.read{background:#dcf3e2;color:#14622e}.study .trackbar .day.skipped{background:#e8e6df;color:#555}
+.study .toc i{font-style:normal;margin-left:auto;padding-left:8px}.study .toc i.tick{color:#2e8b57;font-weight:700}.study .toc i.due{color:#d9a400}
+.study .planline{display:block;color:var(--muted);font-size:.8rem}
+.sheet.plan h3{margin:14px 0 4px}.sheet.plan progress{width:100%;height:10px}
+.prow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.prow small{color:var(--muted)}.prow>span{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}
+.prow input{width:56px;padding:4px 6px}.prow button,.linkish{border:1px solid var(--line);border-radius:8px;background:#fff;padding:4px 10px;cursor:pointer}
+.prow.read b{color:#2e8b57}.prow.skipped{opacity:.55}.prow-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+/* Mobile: diagrams, tables and code never push the page wider than the screen */
+.viz{max-width:100%;box-sizing:border-box}
+.viz .vbody>*{min-width:0}.viz .scrollx{flex:1 1 100%;min-width:0;max-width:100%}
+.viz .ctrl{flex-wrap:wrap}.viz .ctrl input{flex:1 1 120px}
+.md .scroll svg{max-width:100%;height:auto}
+.study main,.study .page{max-width:100%;overflow-x:clip}
+@media(max-width:560px){
+.study .page{padding:20px 14px 90px}.viz{padding:12px}.study .topic{padding:16px 18px}
+.study h2.subtopic{font-size:1.2rem}.study .scenario,.study .question,.study .revision{padding:16px}
+.md{font-size:16px}.prow>span{margin-left:0}}

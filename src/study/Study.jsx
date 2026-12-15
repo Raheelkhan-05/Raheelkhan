@@ -6,6 +6,7 @@ import { optimizeImage, slugify } from '../lib/media.js'
 import Markdown from './Markdown.jsx'
 import Reader from './Reader.jsx'
 import ShareDialog from './ShareDialog.jsx'
+import { PlanSheet, usePlan } from './Plan.jsx'
 import { parse, serialize } from './format.js'
 import { reorder } from './order.js'
 import { DSA_PROMPT, PROMPT } from './prompt.js'
@@ -48,6 +49,7 @@ function App() {
   const topics = [...tree.keys()]
   const flat = topics.flatMap((t) => [...tree.get(t)].map((x) => [t, x]))
   const num = new Map(topics.flatMap((t, i) => [[t, i + 1], ...[...tree.get(t)].map((x, j) => [`${t}\n${x}`, `${i + 1}.${j + 1}`])]))
+  const plan = usePlan(current)
   const order = new Map([...tree].flatMap(([t, subs]) => [...subs].map((s) => `${t}\n${s}`)).map((k, i) => [k, i]))
   const shown = inGroup
     .filter((r) => (!pick.topic || r.topic === pick.topic) && (!pick.subtopic || r.subtopic === pick.subtopic)
@@ -130,13 +132,15 @@ function App() {
         <button className="btn primary" onClick={() => setPanel('import')}>Add notes</button>
         <button className="btn" onClick={() => navigator.clipboard.writeText(PROMPT).then(() => toast('Study prompt copied'))}>Copy study prompt</button>
         <button className="btn" onClick={() => navigator.clipboard.writeText(DSA_PROMPT).then(() => toast('DSA prompt copied'))}>Copy DSA prompt</button>
+        <button className="btn" onClick={() => setPanel('plan')}>Plan and progress</button>
+        {plan.active && <small className="planline">{plan.today ? `Day ${plan.today} of ${plan.active.days}` : 'Plan not started'} · {plan.progress.read}/{plan.progress.total} read</small>}
         <div className="toc">
           <button className={!pick.topic ? 'on' : ''} onClick={() => choose({})}>All topics</button>
           {topics.map((t) => (
             <section key={t}>
               <button className={`t ${pick.topic === t && !pick.subtopic ? 'on' : ''}`} onClick={() => choose({ topic: t })}><span>{num.get(t)}</span>{t}</button>
               {[...tree.get(t)].map((x) => (
-                <button key={x} className={`s ${pick.topic === t && pick.subtopic === x ? 'on' : ''}`} onClick={() => choose({ topic: t, subtopic: x })}><span>{num.get(`${t}\n${x}`)}</span>{x}</button>
+                <button key={x} className={`s ${pick.topic === t && pick.subtopic === x ? 'on' : ''}`} onClick={() => choose({ topic: t, subtopic: x })}><span>{num.get(`${t}\n${x}`)}</span>{x}{plan.track.status(t, x) === 'read' && <i className="tick">✓</i>}{plan.track.due(t, x) && <i className="due" title="Due today or overdue">●</i>}</button>
               ))}
             </section>
           ))}
@@ -174,7 +178,7 @@ function App() {
         </div>
         <div className="page" key={`${current}|${pick.topic}|${pick.subtopic}|${kind}`}>
           {!shown.length && <p className="empty">Nothing to show. Use “Add notes” or change the filters.</p>}
-          <Reader rows={shown.slice(0, limit)} num={num} onEdit={setPanel} onDelete={remove} onMove={unfiltered ? move : null}
+          <Reader rows={shown.slice(0, limit)} num={num} track={plan.track} onEdit={setPanel} onDelete={remove} onMove={unfiltered ? move : null}
             onRevise={(r) => run(supabase.from('pf_study').update({ revise: !r.revise }).eq('id', r.id))} />
           {shown.length > limit && <button className="btn block" onClick={() => setLimit(limit + 60)}>Show more</button>}
           {pick.subtopic && (
@@ -189,6 +193,7 @@ function App() {
       </main>
       {panel === 'import' && <Import group={current} run={run} close={() => setPanel(null)} saved={(g) => { setGroup(g); choose({}) }} />}
       {panel?.kind && <Edit row={panel} run={run} close={() => setPanel(null)} />}
+      {panel === 'plan' && <PlanSheet plan={plan} flat={flat} open={(t, x) => { choose({ topic: t, subtopic: x }); setPanel(null) }} close={() => setPanel(null)} />}
       {panel === 'share' && <ShareDialog group={current} topic={pick.topic} subtopic={pick.subtopic} close={() => setPanel(null)} />}
     </div>
   )

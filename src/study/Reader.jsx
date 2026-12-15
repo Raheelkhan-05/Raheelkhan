@@ -2,7 +2,7 @@ import Markdown from './Markdown.jsx'
 
 const LABEL = { explanation: 'Explanation', example: 'Example', scenario: 'Applied scenario', question: 'Question', revision: 'Revision notes' }
 
-export default function Reader({ rows, num, onRevise, onEdit, onDelete, onMove, readOnly }) {
+export default function Reader({ rows, num, onRevise, onEdit, onDelete, onMove, readOnly, track }) {
   let topic, subtopic, q = 0
   return rows.map((r) => {
     const newTopic = r.topic !== topic
@@ -15,6 +15,17 @@ export default function Reader({ rows, num, onRevise, onEdit, onDelete, onMove, 
       <div key={r.id}>
         {newTopic && <header className="topic"><span>Topic {num.get(r.topic)}</span><h1>{r.topic}</h1></header>}
         {newSub && <h2 className="subtopic"><span>{num.get(`${r.topic}\n${r.subtopic}`)}</span>{r.subtopic}</h2>}
+        {newSub && track && (() => {
+          const st = track.status(r.topic, r.subtopic)
+          const marked = track.marked(r.topic, r.subtopic)
+          return (
+            <div className="trackbar">
+              {st && <span className={`day ${st}`}>{st === 'skipped' ? 'Skipped in this run' : `Day ${track.day(r.topic, r.subtopic)}`}</span>}
+              {st && <button className={st === 'read' ? 'on' : ''} onClick={() => track.toggleRead(r.topic, r.subtopic)}>{st === 'read' ? '✓ Read' : 'Mark as read'}</button>}
+              <button className={marked ? 'on' : ''} onClick={() => track.toggleMark(r.topic, r.subtopic)}>{marked ? '★ Bookmarked' : '☆ Bookmark'}</button>
+            </div>
+          )
+        })()}
         <article className={`block ${r.kind}`}>
           <p className="label">
             {LABEL[r.kind]}{r.kind === 'question' && ` ${q}`}
