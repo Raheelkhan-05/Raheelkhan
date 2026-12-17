@@ -59,7 +59,7 @@ export function useFind(pageRef, q, sig) {
   return { T, ranges, cur, total: ranges.length, go, next: () => go(cur + 1), prev: () => go(cur - 1) }
 }
 
-function Marked({ text, T }) {
+export function Marked({ text, T }) {
   if (!T.length) return text
   return text.split(new RegExp(`(${T.map(esc).sort((a, b) => b.length - a.length).join('|')})`, 'gi')).map((p, i) => (i % 2 ? <mark key={i}>{p}</mark> : p))
 }

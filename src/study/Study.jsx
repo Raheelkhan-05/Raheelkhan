@@ -8,6 +8,7 @@ import Reader from './Reader.jsx'
 import ShareDialog from './ShareDialog.jsx'
 import ErrorBoundary from '../ErrorBoundary.jsx'
 import { SearchBox, terms, useFind } from './Search.jsx'
+import { JumpPalette, NavTree } from './Nav.jsx'
 import { PlanSheet, usePlan } from './Plan.jsx'
 import { parse, serialize } from './format.js'
 import { reorder } from './order.js'
@@ -17,13 +18,14 @@ import './study.css'
 const KINDS = { explanation: 'Explanations', example: 'Examples', scenario: 'Scenarios', question: 'Questions', revision: 'Revision notes' }
 
 async function loadAll() {
-  const all = []
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase.from('pf_study').select('*').order('pos').order('id').range(from, from + 999)
-    if (error) throw error
-    all.push(...data)
-    if (data.length < 1000) return all
-  }
+  const page = (k, count) => supabase.from('pf_study').select('*', count ? { count: 'exact' } : undefined).order('pos').order('id').range(k * 1000, k * 1000 + 999)
+  const first = await page(0, true)
+  if (first.error) throw first.error
+  const pages = Math.ceil((first.count ?? first.data.length) / 1000)
+  const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, k) => page(k + 1)))
+  const bad = rest.find((r) => r.error)
+  if (bad) throw bad.error
+  return [first.data, ...rest.map((r) => r.data)].flat()
 }
 
 function App() {
@@ -38,6 +40,7 @@ function App() {
   const [panel, setPanel] = useState(null) // 'import' or a row being edited
   const [limit, setLimit] = useState(60)
   const [menu, setMenu] = useState(false)
+  const [jump, setJump] = useState(false)
 
   const reload = useCallback(() => loadAll().then(setRows).catch((e) => toast(e.message, 'error')), [toast])
   useEffect(() => { reload() }, [reload])
@@ -53,6 +56,21 @@ function App() {
   const flat = topics.flatMap((t) => [...tree.get(t)].map((x) => [t, x]))
   const num = new Map(topics.flatMap((t, i) => [[t, i + 1], ...[...tree.get(t)].map((x, j) => [`${t}\n${x}`, `${i + 1}.${j + 1}`])]))
   const plan = usePlan(current)
+  const restored = useRef('')
+  useEffect(() => {
+    if (!current || restored.current === current || !tree.size) return
+    restored.current = current
+    try {
+      const last = JSON.parse(localStorage.getItem(`study-last:${current}`) || 'null')
+      if (last?.topic && tree.get(last.topic) && (!last.subtopic || tree.get(last.topic).has(last.subtopic))) setPick(last)
+    } catch { /* ignore */ }
+  }, [current, tree])
+  useEffect(() => {
+    const onKey = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setJump(true) } }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+  const recent = (() => { try { return JSON.parse(localStorage.getItem(`study-recent:${current}`) || '[]') } catch { return [] } })()
   const order = new Map([...tree].flatMap(([t, subs]) => [...subs].map((s) => `${t}\n${s}`)).map((k, i) => [k, i]))
   const pool = inGroup.filter((r) => (!kind || r.kind === kind) && (!level || r.level === level) && (!onlyRevise || r.revise))
   // While searching, the whole group is searched (every word must match somewhere); otherwise the selected topic is shown.
@@ -62,15 +80,24 @@ function App() {
       : (!pick.topic || r.topic === pick.topic) && (!pick.subtopic || r.subtopic === pick.subtopic)))
     .sort((a, b) => order.get(`${a.topic}\n${a.subtopic}`) - order.get(`${b.topic}\n${b.subtopic}`))
 
-  const choose = (next) => { setPick(next); setLimit(60); setMenu(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
-  const run = async (query) => {
+  const choose = (next) => {
+    try {
+      localStorage.setItem(`study-last:${current}`, JSON.stringify(next))
+      if (next.topic) {
+        const seen = JSON.parse(localStorage.getItem(`study-recent:${current}`) || '[]').filter((r) => !(r.topic === next.topic && r.subtopic === next.subtopic))
+        localStorage.setItem(`study-recent:${current}`, JSON.stringify([next, ...seen].slice(0, 8)))
+      }
+    } catch { /* private mode */ }
+    setPick(next); setLimit(60); setMenu(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const run = async (query, apply) => {
     const { error } = await query
     if (error) toast(error.message, 'error')
+    else if (apply) setRows(apply)
     else await reload()
     return !error
   }
   const remove = async (r) => {
-    if (await confirm({ title: 'Delete this block?', danger: true, confirmLabel: 'Delete' })) run(supabase.from('pf_study').delete().eq('id', r.id))
+    if (await confirm({ title: 'Delete this block?', danger: true, confirmLabel: 'Delete' })) run(supabase.from('pf_study').delete().eq('id', r.id), (rs) => rs.filter((x) => x.id !== r.id))
   }
 
   const where = { group_name: current, ...pick }
@@ -80,7 +107,7 @@ function App() {
   const unfiltered = !kind && !level && !q && !onlyRevise
   const move = (target, d) => {
     const ids = reorder(inGroup, target, d)
-    if (ids) run(supabase.rpc('pf_study_reorder', { p_ids: ids }))
+    if (ids) run(supabase.rpc('pf_study_reorder', { p_ids: ids }), (rs) => { const at = new Map(ids.map((id, i) => [id, i + 1])); return rs.map((x) => (at.has(x.id) ? { ...x, pos: at.get(x.id) } : x)).sort((a, b) => a.pos - b.pos || a.id - b.id) })
   }
   const rename = async () => {
     const field = scope === 'group' ? 'group_name' : scope
@@ -89,7 +116,7 @@ function App() {
     const taken = scope === 'group' ? groups.includes(name)
       : inGroup.some((r) => r[field] === name && (scope === 'topic' || r.topic === pick.topic))
     if (taken && !(await confirm({ title: `Merge into “${name}”?`, confirmLabel: 'Merge' }))) return
-    if (await run(supabase.from('pf_study').update({ [field]: name }).match(where))) {
+    if (await run(supabase.from('pf_study').update({ [field]: name }).match(where), (rs) => rs.map((x) => (Object.entries(where).every(([k, v]) => x[k] === v) ? { ...x, [field]: name } : x)))) {
       if (scope === 'group') setGroup(name)
       else choose({ ...pick, [field]: name })
     }
@@ -97,12 +124,12 @@ function App() {
   const drop = async () => {
     const title = `Delete this ${scope} and everything in it?`
     if (!(await confirm({ title, body: 'Export a backup first if unsure.', danger: true, confirmLabel: 'Delete' }))) return
-    if (await run(supabase.from('pf_study').delete().match(where))) choose({})
+    if (await run(supabase.from('pf_study').delete().match(where), (rs) => rs.filter((x) => !Object.entries(where).every(([k, v]) => x[k] === v)))) choose({})
   }
   const markAll = () => {
     const ids = !inGroup.length ? [] : shown.map((r) => r.id)
     const revise = shown.some((r) => !r.revise)
-    run(supabase.from('pf_study').update({ revise }).in('id', ids.slice(0, 300)))
+    run(supabase.from('pf_study').update({ revise }).in('id', ids.slice(0, 300)), (rs) => { const hit = new Set(ids.slice(0, 300)); return rs.map((x) => (hit.has(x.id) ? { ...x, revise } : x)) })
   }
   const backup = () => {
     const list = [...inGroup].sort((a, b) => order.get(`${a.topic}\n${a.subtopic}`) - order.get(`${b.topic}\n${b.subtopic}`))
@@ -132,29 +159,24 @@ function App() {
     <div className="study">
       <div className={`scrim ${menu ? 'show' : ''}`} onClick={() => setMenu(false)} />
       <nav className={menu ? 'open' : ''}>
-        <a href="/admin">← Admin</a>
-        <select aria-label="Group" value={current || ''} onChange={(e) => { setGroup(e.target.value); choose({}) }}>
-          {groups.map((g) => <option key={g}>{g}</option>)}
-        </select>
-        <button className="btn primary" onClick={() => setPanel('import')}>Add notes</button>
-        <button className="btn" onClick={() => navigator.clipboard.writeText(PROMPT).then(() => toast('Study prompt copied'))}>Copy study prompt</button>
-        <button className="btn" onClick={() => navigator.clipboard.writeText(DSA_PROMPT).then(() => toast('DSA prompt copied'))}>Copy DSA prompt</button>
-        <button className="btn" onClick={() => setPanel('plan')}>Study plan</button>
-        {plan.current && <small className="planline">{plan.active ? (plan.today ? `${plan.current.name} · Day ${Math.min(plan.today, plan.totalDays || 1)} of ${plan.totalDays} · ${plan.progress.read}/${plan.progress.total} read` : `Starts ${plan.current.started_on}`) : `Planning · ${plan.mine.length} topics over ${plan.totalDays} days`}</small>}
-        <div className="toc">
-          <button className={!pick.topic ? 'on' : ''} onClick={() => choose({})}>All topics</button>
-          {topics.map((t) => (
-            <section key={t}>
-              <button className={`t ${pick.topic === t && !pick.subtopic ? 'on' : ''}`} onClick={() => choose({ topic: t })}><span>{num.get(t)}</span>{t}</button>
-              {[...tree.get(t)].map((x) => (
-                <button key={x} className={`s ${pick.topic === t && pick.subtopic === x ? 'on' : ''}`} onClick={() => choose({ topic: t, subtopic: x })}><span>{num.get(`${t}\n${x}`)}</span>{x}{plan.track.status(t, x) === 'read' && <i className="tick">✓</i>}{plan.track.due(t, x) && <i className="due" title="Due today or overdue">●</i>}</button>
-              ))}
-            </section>
-          ))}
+        <div className="navtop">
+          <a href="/admin">← Admin</a>
+          <select aria-label="Group" value={current || ''} onChange={(e) => { setGroup(e.target.value); choose({}) }}>
+            {groups.map((g) => <option key={g}>{g}</option>)}
+          </select>
+          <div className="navbtns">
+            <button className="btn primary small" onClick={() => setPanel('import')}>Add notes</button>
+            <button className="btn small" onClick={() => setPanel('plan')}>Study plan</button>
+            <button className="btn small" onClick={() => setJump(true)} title="Ctrl or Cmd + K">Jump to…</button>
+          </div>
+          {plan.current && <small className="planline">{plan.active ? (plan.today ? `${plan.current.name} · Day ${Math.min(plan.today, plan.totalDays || 1)} of ${plan.totalDays} · ${plan.progress.read}/${plan.progress.total} read` : `Starts ${plan.current.started_on}`) : `Planning · ${plan.mine.length} topics over ${plan.totalDays} days`}</small>}
         </div>
-        {current && (
-          <details className="manage">
-            <summary>Manage</summary>
+        <NavTree key={current} group={current} topics={topics} tree={tree} num={num} pick={pick} choose={choose} track={plan.track} total={inGroup.length} />
+        <details className="manage">
+          <summary>More and manage</summary>
+          <button onClick={() => navigator.clipboard.writeText(PROMPT).then(() => toast('Study prompt copied'))}>Copy study prompt</button>
+          <button onClick={() => navigator.clipboard.writeText(DSA_PROMPT).then(() => toast('DSA prompt copied'))}>Copy DSA prompt</button>
+          {current && <>
             <button onClick={() => setPanel({ group_name: current, topic: pick.topic || '', subtopic: pick.subtopic || '', kind: 'explanation', level: '', title: '', body: '', answer: '' })}>New block</button>
             <button onClick={rename}>Rename {scope}</button>
             {scope !== 'group' && <><button onClick={() => move(pick, -1)}>Move {scope} up</button><button onClick={() => move(pick, 1)}>Move {scope} down</button></>}
@@ -162,8 +184,8 @@ function App() {
             <button onClick={() => setPanel('share')}>Share (view only)</button>
             <button onClick={cleanFiles}>Clean unused files</button>
             <button onClick={drop}>Delete {scope}</button>
-          </details>
-        )}
+          </>}
+        </details>
       </nav>
       <main>
         <div className="bar">
@@ -186,7 +208,7 @@ function App() {
         <div className="page" ref={pageRef} key={`${current}|${pick.topic}|${pick.subtopic}|${kind}`}>
           {!shown.length && <p className="empty">Nothing to show. Use “Add notes” or change the filters.</p>}
           <Reader rows={shown.slice(0, T.length ? 400 : limit)} num={num} track={plan.track} onEdit={setPanel} onDelete={remove} onMove={unfiltered ? move : null}
-            onRevise={(r) => run(supabase.from('pf_study').update({ revise: !r.revise }).eq('id', r.id))} />
+            onRevise={(r) => { const revise = !r.revise; return run(supabase.from('pf_study').update({ revise }).eq('id', r.id), (rs) => rs.map((x) => (x.id === r.id ? { ...x, revise } : x))) }} />
           {!T.length && shown.length > limit && <button className="btn block" onClick={() => setLimit(limit + 60)}>Show more</button>}
           {pick.subtopic && (
             <div className="pager">
@@ -201,6 +223,7 @@ function App() {
       {panel === 'import' && <Import group={current} run={run} close={() => setPanel(null)} saved={(g) => { setGroup(g); choose({}) }} />}
       {panel?.kind && <Edit row={panel} run={run} close={() => setPanel(null)} />}
       {panel === 'plan' && <ErrorBoundary compact onReset={() => setPanel(null)}><PlanSheet plan={plan} flat={flat} open={(t, x) => { choose({ topic: t, subtopic: x }); setPanel(null) }} close={() => setPanel(null)} /></ErrorBoundary>}
+      {jump && <JumpPalette topics={topics} tree={tree} num={num} recent={recent} onPick={choose} onClose={() => setJump(false)} />}
       {panel === 'share' && <ShareDialog group={current} topic={pick.topic} subtopic={pick.subtopic} close={() => setPanel(null)} />}
     </div>
   )
@@ -259,7 +282,7 @@ function Edit({ row, run, close }) {
     const next = { ...d, topic: d.topic.trim(), subtopic: d.subtopic.trim(), level: d.kind === 'question' ? d.level : '', answer: d.kind === 'question' ? d.answer : '' }
     if (!next.topic || !next.subtopic) return toast('Topic and subtopic are required.', 'error')
     const table = supabase.from('pf_study')
-    if (await run(row.id ? table.update(next).eq('id', row.id) : table.insert({ ...next, group_name: row.group_name }))) close()
+    if (await (row.id ? run(table.update(next).eq('id', row.id), (rs) => rs.map((x) => (x.id === row.id ? { ...x, ...next } : x))) : run(table.insert({ ...next, group_name: row.group_name })))) close()
   }
   const cancel = async () => {
     if (JSON.stringify(d) === JSON.stringify(start) || await confirm({ title: 'Discard your changes?', danger: true, confirmLabel: 'Discard' })) close()

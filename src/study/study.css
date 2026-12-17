@@ -214,3 +214,42 @@ html:has(.guard),html:has(.guard) body{height:100%;overflow:hidden}
 .fpanel .fhit{display:block;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;text-align:left;cursor:pointer;line-height:1.4;white-space:normal}
 .fpanel .fhit:hover{background:#f4f2ec}.fpanel .fhit small{display:block;color:var(--muted)}.fpanel .fhit span{font-size:.9rem}
 .fpanel mark{background:#ffe58a;color:inherit;padding:0 1px;border-radius:2px}
+/* Sidebar that scales: fixed top, scrolling tree, accordion topics */
+.study nav{overflow:hidden;gap:8px}
+.study nav .navtop{display:flex;flex-direction:column;gap:8px}
+.study nav .navbtns{display:flex;flex-wrap:wrap;gap:6px}
+.study nav .toc{flex:1 1 auto;min-height:0;overflow:auto;margin:0 -6px;padding:0 6px}
+.study nav .manage{border-top:1px solid var(--line);padding-top:6px}
+.study nav .manage[open]{max-height:38vh;overflow:auto}
+.tfilter{position:sticky;top:0;z-index:2;display:flex;gap:4px;padding:2px 0 6px;background:#f4f2ec}
+.tfilter input{flex:1;min-width:0;padding:6px 10px}
+.tfilter button{width:32px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
+.study .toc .all{font-weight:700}
+.study .toc .trow{display:flex;align-items:center;border-radius:8px}
+.study .toc .trow.on{background:#fff;box-shadow:0 1px 4px #0002}
+.study .toc .chev{width:26px;padding:7px 0;justify-content:center;color:var(--muted)}
+.study .toc .trow .t{flex:1;min-width:0;padding-left:2px}
+.study .toc .trow .t b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.study .toc em.tcount{margin-left:auto;padding:1px 8px;border-radius:99px;background:#e8e6df;color:var(--muted);font-style:normal;font-size:.72rem}
+.study .toc .all em.tcount{margin-left:auto}
+.study .toc section{margin-top:2px}
+.study .toc .s{align-items:baseline}
+.study .toc mark{background:#ffe58a;color:inherit;border-radius:2px}
+.sheet.jump{width:min(620px,100%)}
+.jump input{padding:12px 14px;font-size:1.05rem}
+.jump .sub{margin:0;color:var(--muted);font-size:.8rem}
+.jlist{max-height:55vh;overflow:auto;display:flex;flex-direction:column}
+.jlist button{display:flex;align-items:baseline;gap:10px;padding:9px 12px;border:0;border-radius:8px;background:none;text-align:left;cursor:pointer}
+.jlist button span{min-width:30px;color:var(--muted);font-variant-numeric:tabular-nums}
+.jlist button small{margin-left:auto;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.jlist button.on{background:#1f1e1b;color:#fff}.jlist button.on span,.jlist button.on small{color:#cfcabd}
+.jlist mark{background:#ffe58a;color:#000;border-radius:2px}
+/* Sidebar polish */
+.study nav .navtop{gap:6px}
+.study nav .navbtns .btn{padding:6px 10px;font-size:.85rem;border-radius:8px}
+.study nav .navbtns .btn:not(.primary){background:#fff;color:var(--ink);border:1px solid var(--line)}
+.study .toc .tfilter button{width:32px;flex:none;justify-content:center;padding:6px 0;background:#fff}
+.study .toc .trow button{background:none}
+.study .toc .trow:hover{background:#eae7de}
+.study .toc .trow.on,.study .toc .trow.on:hover{background:#fff}
+.study .toc .trow .chev:hover,.study .toc .trow .t:hover{background:none;transform:none}
