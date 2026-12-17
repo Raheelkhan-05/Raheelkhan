@@ -6,6 +6,7 @@ import { optimizeImage, slugify } from '../lib/media.js'
 import Markdown from './Markdown.jsx'
 import Reader from './Reader.jsx'
 import ShareDialog from './ShareDialog.jsx'
+import ErrorBoundary from '../ErrorBoundary.jsx'
 import { SearchBox, terms, useFind } from './Search.jsx'
 import { PlanSheet, usePlan } from './Plan.jsx'
 import { parse, serialize } from './format.js'
@@ -199,7 +200,7 @@ function App() {
       </main>
       {panel === 'import' && <Import group={current} run={run} close={() => setPanel(null)} saved={(g) => { setGroup(g); choose({}) }} />}
       {panel?.kind && <Edit row={panel} run={run} close={() => setPanel(null)} />}
-      {panel === 'plan' && <PlanSheet plan={plan} flat={flat} open={(t, x) => { choose({ topic: t, subtopic: x }); setPanel(null) }} close={() => setPanel(null)} />}
+      {panel === 'plan' && <ErrorBoundary compact onReset={() => setPanel(null)}><PlanSheet plan={plan} flat={flat} open={(t, x) => { choose({ topic: t, subtopic: x }); setPanel(null) }} close={() => setPanel(null)} /></ErrorBoundary>}
       {panel === 'share' && <ShareDialog group={current} topic={pick.topic} subtopic={pick.subtopic} close={() => setPanel(null)} />}
     </div>
   )

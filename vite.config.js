@@ -9,10 +9,19 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       workbox: {
-        // Never serve a cached shell for the admin area or the API.
-        navigateFallbackDenylist: [/^\/admin/, /^\/study/, /^\/shared/, /^\/api/],
-        // Keep study and diagram code out of visitors' offline cache.
-        globPatterns: ['index.html', 'assets/{index,Site,media}-*.{js,css}', '**/*.{svg,png}'],
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
+        // Pages are always fetched fresh from the network first, so a new deploy is never hidden
+        // behind an old cached page. Only the cached copy is used when you are offline.
+        navigateFallback: null,
+        runtimeCaching: [{
+          urlPattern: ({ request, url }) => request.mode === 'navigate' && !/^\/(admin|study|shared)(\/|$)/.test(url.pathname),
+          handler: 'NetworkFirst',
+          options: { cacheName: 'pages', networkTimeoutSeconds: 4, expiration: { maxEntries: 5 } },
+        }],
+        // Only the public site's own files are cached; admin, study and diagram code never is.
+        globPatterns: ['assets/{index,Site,media}-*.{js,css}', '**/*.{svg,png}'],
       },
       manifest: {
         name: 'Raheelkhan Lohani',
