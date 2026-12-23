@@ -169,7 +169,7 @@ function App() {
             <button className="btn small" onClick={() => setPanel('plan')}>Study plan</button>
             <button className="btn small" onClick={() => setJump(true)} title="Ctrl or Cmd + K">Jump to…</button>
           </div>
-          {plan.current && <small className="planline">{plan.active ? (plan.today ? `${plan.current.name} · Day ${Math.min(plan.today, plan.totalDays || 1)} of ${plan.totalDays} · ${plan.progress.read}/${plan.progress.total} read` : `Starts ${plan.current.started_on}`) : `Planning · ${plan.mine.length} topics over ${plan.totalDays} days`}</small>}
+          {plan.current && <small className="planline">{plan.active ? (plan.today ? `${plan.current?.name} · Day ${Math.min(plan.today, plan.totalDays || 1)} of ${plan.totalDays} · ${plan.progress.read}/${plan.progress.total} read` : `Starts ${plan.current?.started_on}`) : `Planning · ${plan.mine.length} topics over ${plan.totalDays} days`}</small>}
         </div>
         <NavTree key={current} group={current} topics={topics} tree={tree} num={num} pick={pick} choose={choose} track={plan.track} total={inGroup.length} />
         <details className="manage">

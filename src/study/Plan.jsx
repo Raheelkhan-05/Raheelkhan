@@ -86,15 +86,17 @@ export function PlanSheet({ plan, flat, open, close }) {
   const dayChoices = Array.from({ length: totalDays + 1 }, (_, i) => i + 1)
   const roundName = name.trim() || `Round ${runs.length + 1}`
 
+  const rid = current?.id // never read fields of a possibly missing round inside handlers
+  const rname = current?.name
   const items$ = () => supabase.from('pf_study_run_items')
   const patch = (it, p) => run(items$().update(p).eq('id', it.id))
-  const place = (t, s, day) => run(items$().upsert({ run_id: current.id, topic: t, subtopic: s, day }, { onConflict: 'run_id,topic,subtopic' }))
+  const place = (t, s, day) => run(items$().upsert({ run_id: rid, topic: t, subtopic: s, day }, { onConflict: 'run_id,topic,subtopic' }))
   const createPlan = () => run(supabase.from('pf_study_runs').insert({ group_name: group, name: `Round ${runs.length + 1}`, status: 'draft' }))
-  const begin = async () => { if (await run(supabase.from('pf_study_runs').update({ status: 'active', started_on: start }).eq('id', current.id))) setTab('today') }
-  const fill = () => run(supabase.rpc('pf_study_autofill', { p_run: current.id, p_per_day: per }))
-  const finish = () => run(supabase.from('pf_study_runs').update({ status: 'completed', ended_at: new Date().toISOString() }).eq('id', current.id))
+  const begin = async () => { if (await run(supabase.from('pf_study_runs').update({ status: 'active', started_on: start }).eq('id', rid))) setTab('today') }
+  const fill = () => run(supabase.rpc('pf_study_autofill', { p_run: rid, p_per_day: per }))
+  const finish = () => run(supabase.from('pf_study_runs').update({ status: 'completed', ended_at: new Date().toISOString() }).eq('id', rid))
   const again = async () => {
-    if (current && !(await confirm({ title: 'Start again from the beginning?', body: `“${current.name}” is saved in History exactly as it is. The new round uses the same day plan with nothing marked as read.`, confirmLabel: 'Start again' }))) return
+    if (rid && !(await confirm({ title: 'Start again from the beginning?', body: `“${rname}” is saved in History exactly as it is. The new round uses the same day plan with nothing marked as read.`, confirmLabel: 'Start again' }))) return
     if (await run(supabase.rpc('pf_study_restart', { p_group: group, p_name: roundName, p_start: start }))) { setName(''); setTab('today') }
   }
   const dayOptions = () => dayChoices.map((d) => <option key={d} value={d}>{`Day ${d}${d > totalDays ? ' (new day)' : ''}`}</option>)
@@ -126,7 +128,7 @@ export function PlanSheet({ plan, flat, open, close }) {
       {runs.length > 0 && <div className="ptabs">{tabs.map(([k, label]) => <button key={k} className={shown === k ? 'on' : ''} onClick={() => setTab(k)}>{label}</button>)}</div>}
 
       {shown === 'today' && active && <>
-        <p className="big">{today ? `Day ${Math.min(today, totalDays || 1)} of ${totalDays}` : `Starts on ${active.started_on}`}<small> · {active.name}</small></p>
+        <p className="big">{today ? `Day ${Math.min(today, totalDays || 1)} of ${totalDays}` : `Starts on ${active?.started_on}`}<small> · {active?.name}</small></p>
         <progress value={progress.read} max={Math.max(1, progress.total)} />
         <p className="sub">{progress.read} of {progress.total} topics read</p>
         {due.length > 0 && <h3>Due now</h3>}

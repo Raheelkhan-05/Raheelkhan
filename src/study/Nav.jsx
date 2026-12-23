@@ -3,10 +3,28 @@ import { Marked, terms } from './Search.jsx'
 
 const read = (k) => { try { return new Set(JSON.parse(localStorage.getItem(k) || '[]')) } catch { return new Set() } }
 
-/** Collapsible topic tree with its own filter. Only the topics you open are drawn, so 50 topics and 200 subtopics stay quick. */
+/** Height animation for opening and closing. The content stays mounted until the close animation ends. */
+function Collapse({ open, children }) {
+  const [mounted, setMounted] = useState(open)
+  const [shown, setShown] = useState(open)
+  useEffect(() => {
+    if (open) {
+      setMounted(true)
+      const f = requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)))
+      return () => cancelAnimationFrame(f)
+    }
+    setShown(false)
+    const t = setTimeout(() => setMounted(false), 340)
+    return () => clearTimeout(t)
+  }, [open])
+  if (!mounted) return null
+  return <div className={`collapse ${shown ? 'open' : ''}`}><div>{children}</div></div>
+}
+
+/** Topic tree. One topic is open at a time (an accordion), so even 50 topics and 200 subtopics stay easy to scan. */
 export function NavTree({ group, topics, tree, num, pick, choose, track, total }) {
   const storeKey = `study-open:${group}`
-  const [open, setOpen] = useState(() => read(storeKey))
+  const [open, setOpen] = useState(() => new Set([...read(storeKey)].slice(0, 1)))
   const [q, setQ] = useState('')
   const box = useRef(null)
   const T = terms(q)
@@ -14,12 +32,16 @@ export function NavTree({ group, topics, tree, num, pick, choose, track, total }
     setOpen(next)
     try { localStorage.setItem(storeKey, JSON.stringify([...next])) } catch { /* private mode */ }
   }
-  const toggle = (t) => { const n = new Set(open); if (n.has(t)) n.delete(t); else n.add(t); save(n) }
+  const toggle = (t) => save(open.has(t) ? new Set() : new Set([t]))
   const all = (s) => T.every((x) => s.toLowerCase().includes(x))
 
-  // Like an accordion: choosing a topic (from here, search or Jump to) opens it and closes the rest.
+  // Choosing a topic from anywhere (here, search, Jump to) opens it and closes the previous one.
+  // "Collapse all" is respected: it only changes when you choose something else.
   useEffect(() => { if (pick.topic) save(new Set([pick.topic])) }, [pick.topic]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { box.current?.querySelector('.on')?.scrollIntoView({ block: 'nearest' }) }, [pick.topic, pick.subtopic])
+  useEffect(() => {
+    const id = setTimeout(() => box.current?.querySelector('.s.on, .trow.on')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 120)
+    return () => clearTimeout(id)
+  }, [pick.topic, pick.subtopic])
 
   const items = topics.map((t) => {
     const subs = [...tree.get(t)]
@@ -29,23 +51,34 @@ export function NavTree({ group, topics, tree, num, pick, choose, track, total }
     const planned = subs.filter((s) => track.status(t, s) !== undefined)
     const done = planned.filter((s) => track.status(t, s) === 'read').length
     const opened = T.length > 0 || open.has(t)
+    const here = pick.topic === t
     return (
-      <section key={t}>
-        <div className={`trow ${pick.topic === t && !pick.subtopic ? 'on' : ''}`}>
-          <button className="chev" aria-label={opened ? 'Collapse topic' : 'Expand topic'} aria-expanded={opened} onClick={() => toggle(t)}>{opened ? '▾' : '▸'}</button>
+      <section key={t} className={`tsec ${opened ? 'is-open' : ''} ${here ? 'is-here' : ''}`}>
+        <div className={`trow ${here && !pick.subtopic ? 'on' : ''}`}>
+          <button className="chev" aria-label={opened ? 'Collapse topic' : 'Expand topic'} aria-expanded={opened} onClick={() => toggle(t)}><span>›</span></button>
           <button className="t" onClick={() => choose({ topic: t })}>
-            <span>{num.get(t)}</span><b><Marked text={t} T={T} /></b>
-            <em className="tcount" title={planned.length ? 'Read / planned' : 'Subtopics'}>{planned.length ? `${done}/${planned.length}` : subs.length}</em>
+            <span className="tn">{num.get(t)}</span>
+            <span className="tt">
+              <b><Marked text={t} T={T} /></b>
+              {planned.length > 0
+                ? <small>{done} of {planned.length} read<span className="pbar"><i style={{ width: `${Math.round((done / planned.length) * 100)}%` }} /></span></small>
+                : <small>{subs.length} {subs.length === 1 ? 'subtopic' : 'subtopics'}</small>}
+            </span>
             {subs.some((s) => track.due(t, s)) && <i className="due" title="Something is due">●</i>}
           </button>
         </div>
-        {opened && shown.map((x) => (
-          <button key={x} className={`s ${pick.topic === t && pick.subtopic === x ? 'on' : ''}`} onClick={() => choose({ topic: t, subtopic: x })}>
-            <span>{num.get(`${t}\n${x}`)}</span><Marked text={x} T={T} />
-            {track.status(t, x) === 'read' && <i className="tick">✓</i>}
-            {track.due(t, x) && <i className="due" title="Due today or overdue">●</i>}
-          </button>
-        ))}
+        <Collapse open={opened}>
+          <div className="subs">
+            {shown.map((x) => (
+              <button key={x} className={`s ${here && pick.subtopic === x ? 'on' : ''}`} onClick={() => choose({ topic: t, subtopic: x })}>
+                <span className="sn">{num.get(`${t}\n${x}`)}</span>
+                <span className="st"><Marked text={x} T={T} /></span>
+                {track.status(t, x) === 'read' && <i className="tick" title="Read">✓</i>}
+                {track.due(t, x) && <i className="due" title="Due today or overdue">●</i>}
+              </button>
+            ))}
+          </div>
+        </Collapse>
       </section>
     )
   })
@@ -54,10 +87,11 @@ export function NavTree({ group, topics, tree, num, pick, choose, track, total }
     <div className="toc" ref={box}>
       <div className="tfilter">
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter topics…" aria-label="Filter topics" />
-        <button type="button" title="Expand all" aria-label="Expand all topics" onClick={() => save(new Set(topics))}>⊞</button>
-        <button type="button" title="Collapse all" aria-label="Collapse all topics" onClick={() => save(new Set())}>⊟</button>
+        <button type="button" title="Collapse all" aria-label="Collapse all topics" disabled={!open.size} onClick={() => save(new Set())}>⊟</button>
       </div>
-      <button className={`all ${!pick.topic ? 'on' : ''}`} onClick={() => choose({})}>All topics<em className="tcount">{total}</em></button>
+      <button className={`all ${!pick.topic ? 'on' : ''}`} onClick={() => choose({})}>
+        <span className="tt"><b>All topics</b><small>{total} blocks · {topics.length} topics</small></span>
+      </button>
       {items}
       {T.length > 0 && items.every((x) => !x) && <p className="sub">No topics or subtopics match.</p>}
     </div>
